@@ -1,0 +1,34 @@
+name: "Test build 400 (Windows portable)"
+on:
+  push:
+    branches: [test/400-windows-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: "npm"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./backend -> target"
+      - run: npm ci
+      - run: npm run tauri build -- --features portable --target x86_64-pc-windows-msvc --no-bundle
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path RCloneManager/config | Out-Null
+          Copy-Item "backend/target/x86_64-pc-windows-msvc/release/rclone-manager.exe" "RCloneManager/RCloneManager.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: portable-windows-x86_64-test400
+          path: RCloneManager
